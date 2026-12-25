@@ -1,0 +1,11 @@
+## test
+@scan 2
+MI
+@60
+
+@enter 7
+
+LUU
+@speed 1 1 0
+AABBCC
+@40

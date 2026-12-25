@@ -1,0 +1,9 @@
+## test
+@scan 3
+MI
+@30
+
+@enter 7
+
+@speed 1 1 0
+LUU

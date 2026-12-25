@@ -4,7 +4,7 @@ A tiny neural network that invents cat names, built to run on a Nintendo Enterta
 
 **[Try it in your browser](https://glueeatercentral.github.io/cat-name-ai/)** (any phone or computer, nothing to install)
 
-**[Watch it run inside Mario](video/cat_name_ai.mp4)** (the glitch hits at about 1:04, the AI starts at about 1:22)
+**[Watch it run inside Mario](https://glueeatercentral.github.io/cat-name-ai/video/cat_name_ai.mp4)** (the glitch hits at about 1:04, the AI starts at about 1:22)
 
 ## How it works
 

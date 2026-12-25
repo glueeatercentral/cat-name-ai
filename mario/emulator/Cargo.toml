@@ -1,0 +1,12 @@
+[package]
+name = "catemu"
+version = "0.1.0"
+edition = "2024"
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+tetanes-core = { version = "1.0.0", features = ["unstable"] }
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

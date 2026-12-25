@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Cat namer inside Super Mario Bros.</title><meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#17171b;color:#e8e6e1;font:15px/1.5 -apple-system,system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;gap:28px;padding:24px}@media(max-width:780px){body{flex-wrap:wrap}}
+#tv{flex:0 1 auto;min-width:0;width:min(800px,100%,calc((100vh - 170px)*1.219))}canvas{width:100%;aspect-ratio:128/105;image-rendering:pixelated;display:block;background:#000}
+#pads{display:flex;background:#28282c;gap:8px;padding:8px}.pad{flex:1;min-width:0;background:#acaca8;color:#18181c;padding:4px 8px 8px;font:700 13px ui-monospace,Menlo,monospace;display:grid;grid-template-columns:1fr auto;gap:4px}
+.pad div{grid-column:1/3;background:#18181c;display:flex;justify-content:space-between;padding:7px 9px}.pad i{font-style:normal;font-size:11px;color:#77777f;transition:color .25s}.pad i.on{color:#ffce3a;transition:none}.pad b{color:#96101a}
+#st{min-height:24px;margin-top:10px}#bar{height:4px;background:#333;margin-top:6px}#bar div{height:4px;background:#ffce3a;width:0}
+aside{width:270px;flex-shrink:0}h1{font-size:19px;line-height:1.3;margin:0 0 8px}p{margin:0 0 12px;color:#bab7b0}h2{font-size:14px;margin:18px 0 6px}
+button{font:inherit;background:#2c2c33;color:inherit;border:1px solid #45454e;border-radius:6px;padding:5px 11px;cursor:pointer;margin:0 6px 6px 0}button:hover{background:#3a3a44}button:focus-visible{outline:2px solid #ffce3a}
+kbd{font:12px ui-monospace,Menlo,monospace;background:#2c2c33;padding:1px 5px;border-radius:4px}
+</style>
+<div id="tv"><canvas id="c" width="256" height="240"></canvas><div id="pads"></div><div id="st" role="status">Starting the NES…</div><div id="bar"><div></div></div></div>
+<aside><h1>A neural network that names cats, inside Super Mario Bros.</h1><p>Type the first letters of a name and press Enter. The NES makes up the rest, one letter at a time.</p><p>Or just press Enter, and it starts from nothing.</p>
+<h2>Try a start</h2><div id="ex"></div>
+<h2>Controls</h2><div><button id="restart">Restart</button><button id="watch">Watch from the start</button><button id="skip" hidden>Skip Mario</button><button id="snd">Sound: off</button></div>
+<p><kbd>Backspace</kbd> deletes a letter.</p></aside>
+<script>
+const $=x=>document.getElementById(x),cx=$('c').getContext('2d'),img=cx.createImageData(256,240);
+for(const t of ['','M','Mi','Sno','Whis','Pum','Bo','Z']){const b=document.createElement('button');b.textContent=t||'Surprise me';b.onclick=()=>{if(phase==='ready')type(t+'\n');b.blur()};$('ex').append(b)}
+const NM=[['A',1],['B',2],['Sel',4],['Sta',8],['↑',16],['↓',32],['←',64],['→',128]],lamps=[[],[]],hex=[];
+for(const k of [0,1]){const p=document.createElement('div');p.className='pad';p.innerHTML=`<span>${k+1}P</span><b>00</b><div></div>`;for(const [n,b] of NM){const i=document.createElement('i');i.textContent=n;p.lastChild.append(i);lamps[k].push([i,b])}hex.push(p.children[1]);$('pads').append(p)}
+const rev=v=>{let r=0;for(let i=0;i<8;i++)r|=(v>>i&1)<<(7-i);return r},last=[-1,-1];
+function pads(a){for(const k of [0,1])if(a[k]!==last[k]){last[k]=a[k];hex[k].textContent=rev(a[k]).toString(16).toUpperCase().padStart(2,'0');for(const [i,b] of lamps[k])i.classList.toggle('on',!!(a[k]&b))}}
+let phase='',ac=null,at=0,buf='',busy=false;const post=(u,b='')=>fetch(u,{method:'POST',body:b});
+async function type(t){buf+=t;if(busy)return;busy=true;try{while(buf){const b=buf.slice(0,900);buf=buf.slice(900);await post('/type',b)}}finally{busy=false}}
+function status(s){phase=s.phase;$('skip').hidden=!s.watch;$('bar').style.visibility=s.total?'visible':'hidden';if(s.total)$('bar').firstChild.style.width=100*s.done/s.total+'%';
+$('st').textContent=phase==='mario'?'Mario is on his way to the glitch…':phase==='load'?'Glitch! The controllers are typing in the neural network…':phase==='ready'?'Your turn: type a few letters, then Enter.':s.text||''}
+function audio(b){if(!ac)return;const a=new Float32Array(b),x=ac.createBuffer(1,a.length,48000),f=x.getChannelData(0);for(let i=0;i<a.length;i++)f[i]=Math.max(-1,Math.min(1,a[i]*3));const s=ac.createBufferSource();s.buffer=x;s.connect(ac.destination);if(at<ac.currentTime+.01||at>ac.currentTime+.4)at=ac.currentTime+.07;s.start(at);at+=x.duration}
+async function stream(){for(;;){try{const r=(await fetch('/stream')).body.getReader();let q=[],n=0;const need=async k=>{while(n<k){const {value,done}=await r.read();if(done)throw 0;q.push(value);n+=value.length}const o=new Uint8Array(k);let i=0;while(i<k){const h=q[0],m=Math.min(h.length,k-i);o.set(h.subarray(0,m),i);i+=m;if(m===h.length)q.shift();else q[0]=h.subarray(m)}n-=k;return o};
+for(;;){const h=await need(8),len=new DataView(h.buffer).getUint32(4,true),d=len?await need(len):null;if(h[0]===1){pads([h[1],h[2]]);if(d){img.data.set(d);cx.putImageData(img,0,0)}}else if(h[0]===2)audio(d.buffer);else status(JSON.parse(new TextDecoder().decode(d)))}}catch(e){phase='';$('st').textContent='The program has stopped. Start play.py again.';await new Promise(r=>setTimeout(r,1000))}}}
+stream();
+const PAD={ArrowUp:8,ArrowDown:4,ArrowLeft:2,ArrowRight:1};let held=0;const hold=v=>{if(v!==held){held=v;post('/pad',String(v))}};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(PAD[e.key]){e.preventDefault();return hold(held|PAD[e.key])}
+const a=document.activeElement;if(a&&a.tagName==='BUTTON'&&(e.key==='Enter'||e.key===' '))return;
+const t=e.key==='Enter'?'\n':e.key==='Backspace'?'\b':/^[a-z]$/i.test(e.key)?e.key:'';if(!t)return;e.preventDefault();if(phase==='ready')type(t)});
+addEventListener('keyup',e=>{if(PAD[e.key])hold(held&~PAD[e.key])});addEventListener('blur',()=>hold(0));
+for(const k of ['restart','watch','skip'])$(k).onclick=()=>{buf='';post('/'+k);$(k).blur()};
+$('snd').onclick=()=>{if(ac){ac.close();ac=null}else{ac=new AudioContext();at=0}$('snd').textContent='Sound: '+(ac?'on':'off');$('snd').blur()};
+</script></html>
